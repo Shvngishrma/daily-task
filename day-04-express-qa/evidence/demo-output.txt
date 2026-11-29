@@ -1,0 +1,40 @@
+$ npm run demo
+
+> day-04-express-community-qa@1.0.0 demo
+> node scripts/demo.js
+
+
+Valid: accept a published answer
+PUT /questions/question-1/accepted-answer
+Request: {"answerId":"answer-1"}
+Status: 200
+X-Request-Id: a0c1054b-10bd-4a14-9dd7-819030f36305
+Response: {"questionId":"question-1","acceptedAnswerId":"answer-1","votes":4,"alreadyAccepted":false,"requestId":"a0c1054b-10bd-4a14-9dd7-819030f36305"}
+
+Invalid: empty answerId
+PUT /questions/question-1/accepted-answer
+Request: {"answerId":""}
+Status: 400
+X-Request-Id: a8f75210-88ca-4930-8771-d98c060c0ff6
+Response: {"error":{"code":"VALIDATION_ERROR","message":"questionId and answerId must be 1–64 lowercase letters, digits, or single hyphen-separated segments; the JSON body must contain only answerId.","requestId":"a8f75210-88ca-4930-8771-d98c060c0ff6"}}
+
+Invalid: malformed JSON
+PUT /questions/question-1/accepted-answer
+Request: {"answerId":
+Status: 400
+X-Request-Id: 7e80c305-e8aa-4170-bcd4-c188f47dd9d2
+Response: {"error":{"code":"INVALID_JSON","message":"Request body must be valid JSON.","requestId":"7e80c305-e8aa-4170-bcd4-c188f47dd9d2"}}
+
+Edge case: answer awaiting moderation
+PUT /questions/question-1/accepted-answer
+Request: {"answerId":"answer-2"}
+Status: 409
+X-Request-Id: cdeddcfd-2e46-43bc-917f-c2bcc1ef2f8e
+Response: {"error":{"code":"ANSWER_NOT_PUBLISHED","message":"Only published answers can be accepted.","requestId":"cdeddcfd-2e46-43bc-917f-c2bcc1ef2f8e"}}
+
+Repeat acceptance: idempotent PUT
+PUT /questions/question-1/accepted-answer
+Request: {"answerId":"answer-1"}
+Status: 200
+X-Request-Id: 8ffeedd9-9bae-4c83-938b-25f70a307e24
+Response: {"questionId":"question-1","acceptedAnswerId":"answer-1","votes":4,"alreadyAccepted":true,"requestId":"8ffeedd9-9bae-4c83-938b-25f70a307e24"}

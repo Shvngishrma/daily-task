@@ -1,0 +1,13 @@
+{
+  "name": "day-04-express-community-qa",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test",
+    "demo": "node scripts/demo.js"
+  },
+  "dependencies": { "express": "^5.1.0" }
+}
