@@ -1,0 +1,11 @@
+{
+  "name": "daily-task-api-monitoring",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test",
+    "test:curl": "./scripts/verify-curl.sh"
+  }
+}

@@ -1,0 +1,62 @@
+# curl verification run at 2026-11-29T06:26:55Z
+# Server: http://127.0.0.1:3210
+
+>>> PUT threshold configuration (created)
+HTTP/1.1 201 Created
+content-type: application/json; charset=utf-8
+Date: Sun, 29 Nov 2026 06:26:55 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Transfer-Encoding: chunked
+
+{"service":"checkout-api","thresholds":{"latencyMs":250,"errorRate":2},"updatedAt":"2026-11-29T06:26:55.368Z"}
+
+>>> POST metric exactly at threshold (edge case: no alert)
+HTTP/1.1 201 Created
+content-type: application/json; charset=utf-8
+Date: Sun, 29 Nov 2026 06:26:55 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Transfer-Encoding: chunked
+
+{"metric":{"id":"metric-1","service":"checkout-api","timestamp":"2026-11-29T06:26:55.000Z","latencyMs":250,"errorRate":2,"receivedAt":"2026-11-29T06:26:55.380Z"},"alert":null}
+
+>>> POST metric over latency threshold (alert created)
+HTTP/1.1 201 Created
+content-type: application/json; charset=utf-8
+Date: Sun, 29 Nov 2026 06:26:55 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Transfer-Encoding: chunked
+
+{"metric":{"id":"metric-2","service":"checkout-api","timestamp":"2026-11-29T06:26:55.000Z","latencyMs":251,"errorRate":1.5,"receivedAt":"2026-11-29T06:26:55.393Z"},"alert":{"id":"alert-1","service":"checkout-api","status":"open","triggeredAt":"2026-11-29T06:26:55.000Z","breaches":[{"metric":"latencyMs","observed":251,"threshold":250}]}}
+
+>>> GET dashboard summary
+HTTP/1.1 200 OK
+content-type: application/json; charset=utf-8
+Date: Sun, 29 Nov 2026 06:26:55 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Transfer-Encoding: chunked
+
+{"service":"checkout-api","window":{"minutes":60,"startsAt":"2026-11-29T05:26:55.405Z"},"metrics":{"sampleCount":2,"averageLatencyMs":250.5,"latestErrorRate":1.5,"maximumErrorRate":2},"thresholds":{"latencyMs":250,"errorRate":2},"openAlerts":1}
+
+>>> GET open alerts
+HTTP/1.1 200 OK
+content-type: application/json; charset=utf-8
+Date: Sun, 29 Nov 2026 06:26:55 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Transfer-Encoding: chunked
+
+{"filters":{"service":"checkout-api","status":"open"},"alerts":[{"id":"alert-1","service":"checkout-api","status":"open","triggeredAt":"2026-11-29T06:26:55.000Z","breaches":[{"metric":"latencyMs","observed":251,"threshold":250}]}]}
+
+>>> POST invalid metric (documented error response)
+HTTP/1.1 400 Bad Request
+content-type: application/json; charset=utf-8
+Date: Sun, 29 Nov 2026 06:26:55 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Transfer-Encoding: chunked
+
+{"error":{"code":"VALIDATION_ERROR","message":"One or more fields are invalid.","details":[{"field":"service","issue":"must be 1–63 lowercase letters, digits, or hyphens, and start with a letter or digit"},{"field":"timestamp","issue":"must be an ISO-8601 timestamp with a timezone, for example 2026-11-28T08:30:00Z"},{"field":"latencyMs","issue":"must be a finite number from 0 to 600000"},{"field":"errorRate","issue":"must be a finite number from 0 to 100"}]}}
