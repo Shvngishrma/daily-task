@@ -1,0 +1,18 @@
+$ npm run test:day3
+
+> daily-task-api-monitoring@1.0.0 test:day3
+> node --test test/travel-planner-schema.test.js
+
+✔ declares exactly two related travel-planner collections
+✔ makes trip writes strict and requires the owner to be a collaborator
+✔ rejects an itinerary shape whose end time is not after its start time
+✔ applies validators and the collaboration plus chronological indexes
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+
+Captured after installing the MongoDB Node.js driver on 2026-11-29, before moving Day 3 into its own folder and renaming its package.

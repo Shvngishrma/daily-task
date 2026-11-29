@@ -1,0 +1,14 @@
+{
+  "name": "daily-task-mongodb-travel-planner",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "test:day3": "node --test test/travel-planner-schema.test.js",
+    "schema:apply": "node scripts/apply-travel-schema.js"
+  },
+  "dependencies": {
+    "mongodb": "^6.21.0"
+  }
+}
