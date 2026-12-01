@@ -1,0 +1,53 @@
+Day 6 verification — 2026-12-01
+Docker Engine 29.9.3; Compose v5.7.1
+Isolated Compose project: day6room20261201
+
+$ docker compose config --quiet
+[exit 0]
+
+$ npm test
+✔ accepts a valid room and interval
+✔ rejects invalid dates, missing timezones and non-positive intervals
+✔ rejects blank names, bad room ids and unknown fields
+ℹ tests 3
+ℹ pass 3
+ℹ fail 0
+
+First startup: the database became healthy, but the app could not bind host
+port 3186 because it was already in use. The isolated stack was restarted
+with APP_PORT=38615; 38615 is now the project's example/default port.
+
+$ APP_PORT=38615 docker compose -p day6room20261201 up -d --wait --wait-timeout 120
+Container day6room20261201-db-1 Healthy
+Container day6room20261201-app-1 Healthy
+
+$ APP_BASE_URL=http://127.0.0.1:38615 npm run verify:api
+PASS application health: 200 ready
+PASS booking created: 201 id=1 room=verify-69068d08
+PASS overlapping booking in the same room: 409
+PASS adjacent booking at the end boundary: 201
+PASS same time in another room: 201
+PASS reversed interval: 400
+PASS simultaneous overlapping bookings: one 201 and one 409
+PERSISTENCE_ID=1
+
+Container IDs before down: db=a5c8be4e05d6, app=62f733e0428b
+$ APP_PORT=38615 docker compose -p day6room20261201 down
+Both test containers and their network were removed; no -v flag was used.
+$ APP_PORT=38615 docker compose -p day6room20261201 up -d --wait --wait-timeout 120
+Container day6room20261201-db-1 Healthy
+Container day6room20261201-app-1 Healthy
+Container IDs after recreation: db=172b6704d44a, app=d28177ec3ee7
+Retained named volume: day6room20261201_booking_data
+
+$ APP_BASE_URL=http://127.0.0.1:38615 npm run verify:api -- --check-persistence 1
+PASS persisted booking 1: verify-69068d08 2027-01-15T10:00:00.000Z–2027-01-15T11:00:00.000Z
+
+Additional outage check: stopping only the test database made /health return
+HTTP 503; restarting it restored /health to HTTP 200 {"status":"ready"}.
+
+After formatting and rebuilding the final app image, both containers were
+healthy and the API checks passed again (including concurrent 201/409).
+The original booking 1 was still returned successfully after that rebuild.
+The existing local .env used the occupied 3186 port, so APP_PORT=38615 was
+explicitly supplied for the final Compose run; the file was not changed.
