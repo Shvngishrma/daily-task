@@ -1,11 +1,50 @@
-# Daily Task Notebook
+# Stillnote — secure notes UI prototype
 
-Each day is a separate exercise stored on its own branch. This `main` branch is the notebook index; the task files stay on their respective day branches and their pull requests are records for review, not instructions to merge them into `main`.
+A small React workspace for viewing and editing notes, built for the Day 5 state and component design exercise. It demonstrates an encrypted-body data flow, simulated access roles, and explicit loading, empty and error states. It requires Node.js 22.12+, 24+, or 26+ for the test tooling.
 
-| Day | Task and context | Concepts explored | Work and pull request |
-| --- | --- | --- | --- |
-| 2 | REST API for a monitoring dashboard | Endpoint design, validation, status codes, and alert thresholds | [Day 2 files and notes](https://github.com/Shvngishrma/daily-task/tree/day-2-rest-api-monitoring) · [PR #1](https://github.com/Shvngishrma/daily-task/pull/1) (merged before the notebook was reorganized) |
-| 3 | MongoDB schema and indexes for a collaborative travel itinerary planner | Relationships, collection validation, compound indexes, and read/write trade-offs | [Day 3 files and notes](https://github.com/Shvngishrma/daily-task/tree/day-3-mongodb-travel-planner/day-03-mongodb) · [PR #3](https://github.com/Shvngishrma/daily-task/pull/3) (open for review) |
-| 4 | Express middleware and validation for a community Q&A platform | Request IDs, input validation, centralized errors, and moderation edge cases | [Day 4 files and notes](https://github.com/Shvngishrma/daily-task/tree/day-4-express-qa/day-04-express-qa) · [PR #4](https://github.com/Shvngishrma/daily-task/pull/4) (open for review) |
+## Run it
 
-For a new day, create a branch from `main`, add only that day's work, and open a pull request for review. Add the day's link and a brief description to this index on `main`; keep the task files on their day branch. The topics listed here describe the exercises without assuming a personal learning outcome.
+```bash
+npm install
+npm run dev
+```
+
+Open the local URL printed by Vite. Use **Simulate error** and **Try again** to explore the error state; search for a nonexistent title for the empty state; select **Reading list** in Shared to see viewer-only access. The lock button hides the view, and **Open demo workspace** reopens it. All data resets on refresh.
+
+```bash
+npm test
+npm run build
+```
+
+The [verification record](evidence/verification.txt) includes test/build output and the browser interactions checked on 2026-11-30.
+
+## Components and state ownership
+
+```text
+App (notes, request status, selection, filter, edit draft, view lock)
+├── Sidebar       category selection, counts, new note and view lock
+├── NoteList      search, selection, loading / empty / error + retry
+│   └── StateMessage   reusable feedback for pending, empty and failed states
+└── NoteEditor    displays a note or an editable draft; viewer is read-only
+```
+
+`App` owns shared state because selection, filters and edits affect multiple components. Children receive data and callbacks; the list derives its visible notes instead of maintaining a second copy. A request counter ignores stale asynchronous loads. The edit draft is separate from the saved note, and changing notes, filters or locking with unsaved edits asks before discarding them.
+
+## Encryption and access boundary
+
+The demo service encrypts note **bodies** with a fresh random 96-bit IV and an ephemeral, non-extractable AES-GCM key held by the page. On load, it decrypts bodies for display. A test verifies round-trip decryption and tamper rejection. Titles, categories, dates and roles are plaintext metadata. The service and key reset on page refresh; seeded example text is in the source code.
+
+Roles (`Owner`, `Editor`, `Viewer`) are simulated; the UI disables editing for viewers and the mock service rejects viewer saves. **This is not real access control**: anyone controlling the browser can modify client code. The view lock hides React content but does not destroy the in-memory key or authenticate a user. There is no backend, durable encrypted storage, key recovery, actual sharing, or protection against malicious scripts. Do not store sensitive information here. A production system needs authenticated server-side authorization, reviewed key management and a security audit.
+
+Example of a future API shape (illustrative, not implemented):
+
+```http
+GET /api/notes
+Authorization: Bearer <session-token>
+
+200 OK
+[{ "id": "n1", "title": "A little space to think", "role": "owner",
+   "ciphertext": "<base64 ciphertext+tag>", "iv": "<base64 unique IV>" }]
+```
+
+The server must authorize every request; client-side button states are only presentation. This API example deliberately shows title metadata in plaintext rather than claiming that everything is encrypted.
