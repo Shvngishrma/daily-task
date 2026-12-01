@@ -1,0 +1,51 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${DB_USER:-cowork}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-local-demo-password}
+      POSTGRES_DB: ${DB_NAME:-coworking}
+    volumes:
+      - booking_data:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/001-init.sql:ro
+    healthcheck:
+      # TCP avoids the temporary socket-only server used during first-time initialization.
+      test:
+        [
+          "CMD-SHELL",
+          'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" && PGPASSWORD="$$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -tAc "SELECT to_regclass(''public.bookings'') IS NOT NULL" | grep -qx t',
+        ]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+      start_period: 15s
+
+  app:
+    build: .
+    environment:
+      PORT: "3000"
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_USER: ${DB_USER:-cowork}
+      DB_PASSWORD: ${DB_PASSWORD:-local-demo-password}
+      DB_NAME: ${DB_NAME:-coworking}
+    ports:
+      - "127.0.0.1:${APP_PORT:-38615}:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 6
+      start_period: 10s
+
+volumes:
+  booking_data:
